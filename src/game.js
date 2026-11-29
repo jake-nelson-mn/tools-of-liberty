@@ -283,7 +283,7 @@ class Menu extends Phaser.Scene {
     const g = this.add.graphics(); g.fillGradientStyle(0x8fb8d8, 0x8fb8d8, 0xf0d9a8, 0xf0d9a8, 1); g.fillRect(0, 0, W, H);
     this.add.tileSprite(0, H - 24, W, 24, 'plank').setOrigin(0);
     txt(this, W / 2, 22, 'TOOLS OF LIBERTY', 26, '#c0392b').setOrigin(0.5);
-    txt(this, W / 2, 42, 'A Revolutionary Roguelike  ·  v0.6.2: enemies fight back up close', 8).setOrigin(0.5);
+    txt(this, W / 2, 42, 'A Revolutionary Roguelike  ·  v0.6.3: ready for online co-op (under the hood)', 8).setOrigin(0.5);
     const btn = (y, fn) => txt(this, W / 2, y, '', 11, '#ffd27f').setOrigin(0.5).setInteractive({ useHandCursor: true }).on('pointerdown', fn);
     this.bPlayers = btn(60, () => { this.np = this.np === 1 ? 2 : 1; this.refresh(); });
     this.bP1 = btn(78, () => this.cycle(0));
