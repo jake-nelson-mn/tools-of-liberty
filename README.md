@@ -2,7 +2,7 @@
 
 A comedic roguelike run-and-gun set in the American Revolution. You play a colonial tradesperson (a blacksmith, a merchant, a farmer…) and fight Redcoats with the tools of your trade. Inspired by Metal Slug and Sunset Riders.
 
-Current state: a playable prototype (v0.6.2) with placeholder art. It has the Harbor Docks level built from shuffled hand-made sections, the Stamp Man boss, two trades, items, laws, the Peddler, and same-screen co-op. It plays on PC (keyboard or gamepad) and phones (touch).
+Current state: a playable prototype (v0.7) with placeholder art. It has the Harbor Docks level built from shuffled hand-made sections, the Stamp Man boss, two trades, items, laws, the Peddler, and same-screen co-op. It plays on PC (keyboard or gamepad) and phones (touch).
 
 ## Build and play
 
@@ -20,7 +20,7 @@ pip install playwright && python3 -m playwright install chromium
 python3 tests/smoke.py
 ```
 
-The smoke test plays both level variants to the exit, loads the boss, and checks the key enemy behaviors. Set `CHROME=/path/to/chrome` to use an installed browser.
+The smoke test checks jump heights, that every platform in both level variants and the boss arena is reachable, plays both variants to the exit, beats the boss with a bot, and checks the key enemy behaviors. `python3 tests/screens.py` saves phone-size screenshots of every section. Set `CHROME=/path/to/chrome` to use an installed browser.
 
 ## Layout
 
