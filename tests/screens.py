@@ -38,12 +38,26 @@ async def main():
                 x, k = sec['x0'], 0
                 while x < sec['x1'] - 40:
                     # walk the camera there, drop the player in, let the guards of this stretch spawn and land
+                    # (dropped just above whatever solid stands there: dock, hull, crates or a rooftop)
                     await pg.evaluate(f"""(()=>{{const g={G},cam=g.cameras.main;cam.scrollX=Math.min({x},g.levelW-W);
-                      const p=g.players[0];p.invuln=99;p.cfg.hp=p.cfg.maxHp;p.spr.setPosition(cam.scrollX+W*0.42,(typeof GY!=='undefined'?GY:188)-60);p.spr.body.setVelocity(0,0);
+                      const p=g.players[0],px=cam.scrollX+W*0.42,gy=(typeof GY!=='undefined'?GY:188);
+                      const top=Math.min(gy,...g.blocks.map(b=>b.body).filter(b=>px>=b.left-8&&px<=b.right+8).map(b=>b.top));
+                      p.invuln=99;p.cfg.hp=p.cfg.maxHp;p.spr.setPosition(px,top-30);p.spr.body.setVelocity(0,0);
                       g.trickleT=99;}})()""")
                     await pg.wait_for_timeout(900)
+                    await pg.evaluate(f"{G}.players[0].invuln=0")
                     await shot(pg, f"v{v}_{si}_{sec['beat']}_{k}")
+                    await pg.evaluate(f"{G}.players[0].invuln=99")
                     x += await pg.evaluate("W"); k += 1
+            # the camera climbs with you: stand in the crow's nest, then on the tallest rooftop
+            for name, pick in (('climb_nest', "g.ledges.map(l=>l.body).sort((a,b)=>a.top-b.top)[0]"),
+                               ('climb_roof', "g.blocks.map(b=>b.body).filter(b=>b.x>g.plan[5].x0).sort((a,b)=>a.top-b.top)[0]")):
+                await pg.evaluate(f"""(()=>{{const g={G},s={pick},p=g.players[0];g.cameras.main.scrollX=Math.max(0,s.center.x-W*0.42);
+                  p.invuln=99;p.spr.setPosition(s.center.x,s.top-30);p.spr.body.setVelocity(0,0);g.trickleT=99;}})()""")
+                await pg.wait_for_timeout(1500)
+                await pg.evaluate(f"{G}.players[0].invuln=0")
+                await shot(pg, f"v{v}_{name}")
+                await pg.evaluate(f"{G}.players[0].invuln=99")
         await start(pg, 'merchant', stage='boss')
         await pg.evaluate(f"{G}.players[0].invuln=999")
         await pg.wait_for_timeout(4200)
