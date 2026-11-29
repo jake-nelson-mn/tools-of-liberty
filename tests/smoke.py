@@ -5,9 +5,9 @@
 
 Checks: both level variants can be played start to exit, the boss stage loads,
 the Regular's bayonet jab and the Light Bob's rush land, tea-chest ropes can be cut,
-and the simulation's hitboxes match the art.
+and a recorded keyboard session replays to exactly the same state (plus tests/determinism.js in Node).
 """
-import asyncio, os, sys
+import asyncio, os, shutil, subprocess, sys
 from playwright.async_api import async_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -43,7 +43,37 @@ async def playthrough(pg, variant):
     await pg.evaluate("clearInterval(window.inv)")
     check(f'level variant {variant} playable to the exit', reached and 'Upgrade' in await pg.evaluate("game.scene.getScenes(true).map(s=>s.scene.key)"))
 
+async def replay_check(pg):
+    # Play ~8 s with the keyboard (run, shoot, jump), recording every tick's inputs. Then rebuild the level
+    # from the same seed with no rendering and feed it the recording, twice: both replays must end in
+    # exactly the live game's state.
+    await pg.evaluate("delete window.FORCE_VARIANT; window.ALM0=[...ALM]; newRun(['blacksmith','merchant'], 1776); game.scene.getScenes(true)[0].scene.start('Game',{stage:'docks'})")
+    await pg.wait_for_timeout(500)
+    await pg.keyboard.down('d'); await pg.keyboard.down('j'); await pg.keyboard.down('ArrowRight'); await pg.keyboard.down(',')
+    for i in range(16):
+        await pg.wait_for_timeout(450)
+        await pg.keyboard.press('w' if i % 2 else 'ArrowUp')
+        if i % 5 == 4: await pg.keyboard.press('k')
+    for k in ('d', 'j', 'ArrowRight', ','): await pg.keyboard.up(k)
+    r = await pg.evaluate("""(() => {
+      const g = game.scene.getScene('Game'), rec = g.recording, n = rec.inputs.length, live = JSON.stringify(g.sim.snapshot());
+      const replay = () => { const s = startLevel(createRun(['blacksmith','merchant'], 1776, window.ALM0), 'docks'); rec.inputs.forEach(f => s.step(f)); return JSON.stringify(s.snapshot()); };
+      const a = replay(), b = replay();
+      const moved = rec.inputs.filter(f => f[0] || f[1]).length;
+      return { n, moved, a: a === b, live: a === live, x: g.sim.players.map(p => Math.round(p.x)), shots: g.sim.tick };
+    })()""")
+    check('recorded play session replays identically twice', r['a'] and r['live'] and r['n'] > 300 and r['moved'] > 300,
+          f"{r['n']} ticks recorded, {r['moved']} with input, players at {r['x']}, replays equal: {r['a']}, equal to live game: {r['live']}")
+
+def node_tests():
+    node = shutil.which('node')
+    if not node: print('SKIP tests/determinism.js (node not found)'); return
+    res = subprocess.run([node, os.path.join(ROOT, 'tests', 'determinism.js')], capture_output=True, text=True)
+    print(res.stdout.rstrip())
+    check('tests/determinism.js', res.returncode == 0, res.stderr.strip()[-300:])
+
 async def main():
+    node_tests()
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         pg = await b.new_page(viewport={'width': 960, 'height': 540}); errs = []
@@ -85,6 +115,7 @@ async def main():
         await pg.wait_for_timeout(1500)
         check('tea-chest ropes can be cut', await pg.evaluate(f"{S}.hangers.every(h=>h.cut)"))
 
+        await replay_check(pg)
         check('sim hitboxes match the art', not await pg.evaluate("window.FRAME_MISMATCH.length"), await pg.evaluate("window.FRAME_MISMATCH.join(',')"))
 
         check('no page errors', not errs, '; '.join(errs[:3]))
