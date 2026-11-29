@@ -249,6 +249,10 @@ Variety: levels assembled from shuffled hand-made sections; random modifiers (Fo
 - Almanac discoveries and the Continental Dollar treasury are saved in the browser.
 - Dialogue lines live in lists at the top of the game code, so the slang can be updated without touching game logic.
 
+## Code
+- **GitHub:** https://github.com/jake-nelson-mn/tools-of-liberty (private). All code lives here; build with `python3 build.py`, test with `python3 tests/smoke.py`. Any chat in this Project can attach the repo to work on the code.
+- **Working split (agreed 2026-11-29):** separate chats for Build (owns the code), Levels, Content, Story & writing, Art & music. Design chats write specs and update this doc; the Build chat implements them.
+
 ## Research
 - Level design research (2026-11-27): https://claude.ai/artifact/Co7ydbYP8F8VnqznhC9gNp – proposes a fixed 8-slot pacing template per level (opener, wave 1, stop, set piece, twist, rest, finale, breather) filled from hand-made section variants; rest beats pause reinforcements; every enemy introduced alone first; on-screen-only firing. Not yet agreed by Jake.
 
