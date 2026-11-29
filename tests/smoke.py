@@ -4,7 +4,8 @@
     python3 build.py && python3 tests/smoke.py
 
 Checks: both level variants can be played start to exit, the boss stage loads,
-the Regular's bayonet jab and the Light Bob's rush land, and tea-chest ropes can be cut.
+the Regular's bayonet jab and the Light Bob's rush land, tea-chest ropes can be cut,
+and the simulation's hitboxes match the art.
 """
 import asyncio, os, sys
 from playwright.async_api import async_playwright
@@ -13,6 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGE = 'file://' + os.path.join(ROOT, 'dist', 'tools-of-liberty.html')
 CHROME = os.environ.get('CHROME')
 G = "game.scene.getScene('Game')"
+S = G + ".sim"  # the simulation: all game state lives here
 fails = []
 
 def check(name, ok, detail=''):
@@ -24,11 +26,11 @@ async def start(pg, trade, stage='docks', variant=0):
     await pg.wait_for_timeout(800)
 
 async def clear(pg):
-    await pg.evaluate(f"(()=>{{const g={G};g.trickleT=999;g.postIdx=999;g.enemies.forEach(e=>{{e.dead=true;e.gone=true;e.cleanup(0)}});}})()")
+    await pg.evaluate(f"(()=>{{const g={S};g.trickleT=999;g.postIdx=999;g.enemies.forEach(e=>{{e.dead=true;e.gone=true;e.cleanup(0)}});}})()")
 
 async def playthrough(pg, variant):
     await start(pg, 'blacksmith', variant=variant)
-    await pg.evaluate(f"window.inv=setInterval(()=>{{const g={G};if(g&&g.players)g.players.forEach(p=>{{p.invuln=9;p.cfg.hp=p.cfg.maxHp}})}},200)")
+    await pg.evaluate(f"window.inv=setInterval(()=>{{const g={G}.sim;if(g&&g.players)g.players.forEach(p=>{{p.invuln=9;p.cfg.hp=p.cfg.maxHp}})}},200)")
     await pg.keyboard.down('d'); await pg.keyboard.down('j')
     reached = False
     for i in range(160):
@@ -53,21 +55,21 @@ async def main():
 
         await start(pg, 'merchant', stage='boss')
         await pg.wait_for_timeout(2000)
-        check('boss stage loads', await pg.evaluate(f"!!{G}.boss"))
+        check('boss stage loads', await pg.evaluate(f"!!{S}.boss"))
 
         # Regular jab
         await start(pg, 'merchant'); await clear(pg)
-        await pg.evaluate(f"(()=>{{const g={G};g.players[0].spr.setPosition(100,170);window.E=g.spawn('regular',0.5,150);}})()")
+        await pg.evaluate(f"(()=>{{const g={S};Object.assign(g.players[0],{{x:100,y:170}});window.E=g.spawn('regular',0.5,150);}})()")
         await pg.wait_for_timeout(1200)
-        await pg.evaluate(f"(()=>{{const g={G};const e=window.E;e.state='reload';e.t=0.05;g.players[0].invuln=0;g.players[0].spr.setPosition(e.spr.x-30,e.spr.y)}})()")
+        await pg.evaluate(f"(()=>{{const g={S};const e=window.E;e.state='reload';e.t=0.05;g.players[0].invuln=0;Object.assign(g.players[0],{{x:e.x-30,y:e.y}})}})()")
         hp0 = await pg.evaluate("RUN.players[0].hp"); seen = []
         for _ in range(10):
-            await pg.wait_for_timeout(120); seen.append(await pg.evaluate(f"[window.E.state, RUN.players[0].hp, Math.round(window.E.spr.x - {G}.players[0].spr.x)]"))
+            await pg.wait_for_timeout(120); seen.append(await pg.evaluate(f"[window.E.state, RUN.players[0].hp, Math.round(window.E.x - {S}.players[0].x)]"))
         check('Regular bayonet jab lands', await pg.evaluate("RUN.players[0].hp") < hp0, str(seen[:6]))
 
         # Light Bob sneak + rush
         await start(pg, 'merchant'); await clear(pg)
-        await pg.evaluate(f"(()=>{{const g={G};g.players[0].spr.setPosition(300,170);g.players[0].invuln=0;window.E=g.spawn('lightbob',-0.05,150)}})()")
+        await pg.evaluate(f"(()=>{{const g={S};Object.assign(g.players[0],{{x:300,y:170,invuln:0}});window.E=g.spawn('lightbob',-0.05,150)}})()")
         states = set(); hp0 = await pg.evaluate("RUN.players[0].hp")
         for _ in range(30):
             await pg.wait_for_timeout(150); states.add(await pg.evaluate("window.E.state"))
@@ -76,12 +78,14 @@ async def main():
 
         # Tea chests
         await start(pg, 'merchant')
-        x0 = await pg.evaluate(f"{G}.plan.find(s=>s.beat==='twist').x0")
-        await pg.evaluate(f"(()=>{{const g={G};g.cameras.main.scrollX={x0}-20;g.players[0].spr.setPosition({x0}+40,150);g.players[0].invuln=99;}})()")
+        x0 = await pg.evaluate(f"{S}.plan.find(s=>s.beat==='twist').x0")
+        await pg.evaluate(f"(()=>{{const g={S};g.camX={x0}-20;Object.assign(g.players[0],{{x:{x0}+40,y:150,invuln:99}});}})()")
         await pg.wait_for_timeout(1500)
-        await pg.evaluate(f"(()=>{{const g={G};g.hangers.forEach(h=>g.shoot(g.players[0],'coin',h.x-30,h.bottom-6,300,0,{{life:1}}))}})()")
+        await pg.evaluate(f"(()=>{{const g={S};g.hangers.forEach(h=>g.shoot(g.players[0],'coin',h.x-30,h.bottom-6,300,0,{{life:1}}))}})()")
         await pg.wait_for_timeout(1500)
-        check('tea-chest ropes can be cut', await pg.evaluate(f"{G}.hangers.every(h=>h.cut)"))
+        check('tea-chest ropes can be cut', await pg.evaluate(f"{S}.hangers.every(h=>h.cut)"))
+
+        check('sim hitboxes match the art', not await pg.evaluate("window.FRAME_MISMATCH.length"), await pg.evaluate("window.FRAME_MISMATCH.join(',')"))
 
         check('no page errors', not errs, '; '.join(errs[:3]))
         await b.close()
