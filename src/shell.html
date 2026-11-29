@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Tools of Liberty – Prototype</title>
+<style>
+@font-face{font-family:"Nunito";font-weight:700;font-style:normal;src:url(data:font/woff2;base64,/*FONT700*/) format("woff2")}
+
+html,body{margin:0;height:100%;background:#1f1a17;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#game{position:fixed;inset:0}
+#touch{position:fixed;inset:0;display:none;pointer-events:none;z-index:5}
+#gest{position:absolute;right:0;top:0;width:55%;height:100%;pointer-events:auto}
+#stick{position:absolute;left:5vmin;bottom:6vmin;width:32vmin;height:32vmin;border-radius:50%;background:rgba(244,239,226,.12);border:2px solid rgba(244,239,226,.35);pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:13vmin;height:13vmin;margin:-6.5vmin;border-radius:50%;background:rgba(244,239,226,.45)}
+#btns{position:absolute;right:4vmin;bottom:5vmin;width:40vmin;height:46vmin;pointer-events:none}
+#btns button{position:absolute;width:16vmin;height:16vmin;border-radius:50%;border:2px solid rgba(244,239,226,.55);background:rgba(43,29,20,.5);color:#f4efe2;font:bold 4vmin "Courier New",monospace;pointer-events:auto;touch-action:none;padding:0}
+#btns button.on{background:rgba(224,176,48,.6)}
+#btns button.ready{border-color:#ffd27f;box-shadow:0 0 3vmin #ffd27f;color:#ffd27f}
+.b-attack{right:0;bottom:12vmin;width:19vmin!important;height:19vmin!important}
+.b-jump{right:21vmin;bottom:0}
+.b-sec{right:21vmin;bottom:19vmin}
+.b-spec{right:1vmin;bottom:32vmin}
+#actbtn{display:none;position:absolute;right:6vmin;top:6vmin;padding:2.5vmin 5vmin;border-radius:3vmin;border:2px solid #ffd27f;background:rgba(43,29,20,.75);color:#ffd27f;font:bold 4.5vmin "Courier New",monospace;pointer-events:auto;touch-action:none}
+#hint{position:absolute;right:46vmin;bottom:4vmin;color:rgba(244,239,226,.55);font:bold 2.8vmin "Courier New",monospace;pointer-events:none}
+#rotate{display:none;position:fixed;inset:0;z-index:10;background:#1f1a17;color:#f4efe2;font:bold 5vw "Courier New",monospace;align-items:center;justify-content:center;text-align:center;padding:8vw}
+@media (orientation:portrait){body.touch #rotate{display:flex}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="touch">
+  <div id="gest"></div>
+  <div id="stick"><div id="knob"></div></div>
+  <div id="btns">
+    <button class="b-spec" data-a="special">SPEC</button>
+    <button class="b-sec" data-a="secondary">THROW</button>
+    <button class="b-attack" data-a="attack">HIT</button>
+    <button class="b-jump" data-a="jump">JUMP</button>
+  </div>
+  <button id="actbtn">SHOP</button>
+  <div id="hint">swipe ↓ trade move</div>
+</div>
+<div id="rotate">Turn your phone sideways to play, ye patriot.</div>
+<script>/*PHASER*/</script>
+<script>/*GAME*/</script>
+</body>
+</html>

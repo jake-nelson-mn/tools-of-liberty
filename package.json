@@ -1,0 +1,14 @@
+{
+  "name": "tools-of-liberty",
+  "version": "0.6.2",
+  "private": true,
+  "description": "A comedic Revolutionary War roguelike run-and-gun (Phaser 3 prototype).",
+  "scripts": {
+    "build": "python3 build.py"
+  },
+  "dependencies": {
+    "@fontsource/nunito": "5.3.0",
+    "phaser": "3.80.1"
+  },
+  "devDependencies": {}
+}
